@@ -1,0 +1,786 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8">
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, user-scalable=no, viewport-fit=cover">
+  <meta name="apple-mobile-web-app-capable" content="yes">
+  <meta name="apple-mobile-web-app-status-bar-style" content="black-translucent">
+  <meta name="theme-color" content="#0a0a0f">
+  <title>TV Box Remote</title>
+  <link rel="manifest" href="/manifest.json">
+  <link rel="apple-touch-icon" href="/icon-192.png">
+  <style>
+    :root {
+      --bg: #0a0a0f;
+      --bg-card: #1a1a2e;
+      --bg-button: #252538;
+      --bg-button-active: #3a3a55;
+      --accent: #6366f1;
+      --accent-glow: rgba(99, 102, 241, 0.4);
+      --text: #ffffff;
+      --text-dim: #888;
+      --success: #22c55e;
+      --danger: #ef4444;
+      --warning: #f59e0b;
+      --safe-top: env(safe-area-inset-top);
+      --safe-bottom: env(safe-area-inset-bottom);
+    }
+
+    * {
+      margin: 0;
+      padding: 0;
+      box-sizing: border-box;
+      -webkit-tap-highlight-color: transparent;
+      touch-action: manipulation;
+    }
+
+    html, body {
+      width: 100%;
+      height: 100%;
+      overflow: hidden;
+      background: var(--bg);
+      color: var(--text);
+      font-family: -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+      user-select: none;
+    }
+
+    .app {
+      display: flex;
+      flex-direction: column;
+      height: 100%;
+      padding-top: var(--safe-top);
+      padding-bottom: var(--safe-bottom);
+    }
+
+    /* Header */
+    .header {
+      display: flex;
+      justify-content: space-between;
+      align-items: center;
+      padding: 0.75rem 1rem;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .logo {
+      font-size: 1.125rem;
+      font-weight: 700;
+    }
+
+    .status {
+      display: flex;
+      align-items: center;
+      gap: 0.5rem;
+      font-size: 0.75rem;
+      color: var(--text-dim);
+    }
+
+    .status-dot {
+      width: 8px;
+      height: 8px;
+      border-radius: 50%;
+      background: var(--danger);
+    }
+
+    .status-dot.connected {
+      background: var(--success);
+      animation: pulse 2s infinite;
+    }
+
+    @keyframes pulse {
+      0%, 100% { opacity: 1; }
+      50% { opacity: 0.5; }
+    }
+
+    /* Tab Bar */
+    .tabs {
+      display: flex;
+      border-bottom: 1px solid rgba(255,255,255,0.1);
+    }
+
+    .tab {
+      flex: 1;
+      padding: 0.6rem;
+      background: none;
+      border: none;
+      color: var(--text-dim);
+      font-size: 0.75rem;
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .tab.active {
+      color: var(--accent);
+      border-bottom: 2px solid var(--accent);
+    }
+
+    /* Content Area */
+    .content {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      overflow: hidden;
+    }
+
+    .panel {
+      display: none;
+      flex: 1;
+      flex-direction: column;
+      padding: 0.75rem;
+      overflow: auto;
+      gap: 0.75rem;
+    }
+
+    .panel.active {
+      display: flex;
+    }
+
+    /* D-Pad Panel */
+    .top-controls {
+      display: flex;
+      justify-content: center;
+      gap: 0.75rem;
+    }
+
+    .ctrl-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      width: 70px;
+      height: 50px;
+      background: var(--bg-button);
+      border: none;
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 0.65rem;
+      font-weight: 600;
+      cursor: pointer;
+      transition: all 0.1s;
+      gap: 2px;
+    }
+
+    .ctrl-btn .icon {
+      font-size: 1.25rem;
+    }
+
+    .ctrl-btn:active {
+      background: var(--bg-button-active);
+      transform: scale(0.95);
+    }
+
+    .ctrl-btn.home {
+      background: var(--accent);
+    }
+
+    .ctrl-btn.danger {
+      background: var(--danger);
+    }
+
+    .ctrl-btn.warning {
+      background: var(--warning);
+      color: #000;
+    }
+
+    .dpad-container {
+      display: flex;
+      justify-content: center;
+      align-items: center;
+      flex: 1;
+    }
+
+    .dpad {
+      display: grid;
+      grid-template-columns: repeat(3, 68px);
+      grid-template-rows: repeat(3, 68px);
+      gap: 6px;
+    }
+
+    .dpad-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      background: var(--bg-button);
+      border: none;
+      border-radius: 14px;
+      font-size: 1.75rem;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.1s;
+    }
+
+    .dpad-btn:active {
+      background: var(--accent);
+      transform: scale(0.95);
+    }
+
+    .dpad-btn.select {
+      background: var(--accent);
+      font-size: 1rem;
+      font-weight: 700;
+    }
+
+    .dpad-btn.select:active {
+      background: #4f46e5;
+    }
+
+    .dpad-btn:empty {
+      background: transparent;
+      pointer-events: none;
+    }
+
+    /* Media Controls */
+    .media-controls {
+      display: flex;
+      justify-content: center;
+      gap: 0.5rem;
+    }
+
+    .media-btn {
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      width: 52px;
+      height: 52px;
+      background: var(--bg-button);
+      border: none;
+      border-radius: 50%;
+      color: var(--text);
+      font-size: 1.25rem;
+      cursor: pointer;
+      transition: all 0.1s;
+    }
+
+    .media-btn:active {
+      background: var(--bg-button-active);
+      transform: scale(0.95);
+    }
+
+    .media-btn.play {
+      width: 64px;
+      height: 64px;
+      background: var(--accent);
+      font-size: 1.5rem;
+    }
+
+    /* Trackpad Panel */
+    .trackpad-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .trackpad {
+      flex: 1;
+      min-height: 200px;
+      background: var(--bg-card);
+      border-radius: 16px;
+      border: 2px solid rgba(255,255,255,0.1);
+      display: flex;
+      align-items: center;
+      justify-content: center;
+      color: var(--text-dim);
+      font-size: 0.875rem;
+    }
+
+    .trackpad-buttons {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.5rem;
+    }
+
+    .trackpad-btn {
+      padding: 1rem;
+      background: var(--bg-button);
+      border: none;
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .trackpad-btn:active {
+      background: var(--bg-button-active);
+    }
+
+    .trackpad-btn.primary {
+      background: var(--accent);
+    }
+
+    /* Keyboard Panel */
+    .keyboard-container {
+      flex: 1;
+      display: flex;
+      flex-direction: column;
+      gap: 0.75rem;
+    }
+
+    .search-row {
+      display: flex;
+      gap: 0.5rem;
+    }
+
+    .search-input {
+      flex: 1;
+      padding: 0.875rem;
+      background: var(--bg-card);
+      border: 2px solid rgba(255,255,255,0.2);
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 1rem;
+      outline: none;
+    }
+
+    .search-input:focus {
+      border-color: var(--accent);
+    }
+
+    .search-input::placeholder {
+      color: var(--text-dim);
+    }
+
+    .focus-btn {
+      padding: 0 1rem;
+      background: var(--warning);
+      border: none;
+      border-radius: 12px;
+      color: #000;
+      font-size: 0.75rem;
+      font-weight: 700;
+      cursor: pointer;
+    }
+
+    .send-buttons {
+      display: grid;
+      grid-template-columns: 1fr 1fr;
+      gap: 0.5rem;
+    }
+
+    .send-btn {
+      padding: 0.875rem;
+      background: var(--bg-button);
+      border: none;
+      border-radius: 12px;
+      color: var(--text);
+      font-size: 0.875rem;
+      font-weight: 600;
+      cursor: pointer;
+    }
+
+    .send-btn.primary {
+      background: var(--accent);
+    }
+
+    .send-btn:active {
+      opacity: 0.8;
+    }
+
+    .quick-keys {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 0.4rem;
+    }
+
+    .quick-key {
+      padding: 0.6rem 0.8rem;
+      background: var(--bg-button);
+      border: none;
+      border-radius: 8px;
+      color: var(--text);
+      font-size: 0.75rem;
+      cursor: pointer;
+    }
+
+    .quick-key:active {
+      background: var(--bg-button-active);
+    }
+
+    /* Sites Panel */
+    .sites-grid {
+      display: grid;
+      grid-template-columns: repeat(2, 1fr);
+      gap: 0.75rem;
+    }
+
+    .site-btn {
+      display: flex;
+      flex-direction: column;
+      align-items: center;
+      justify-content: center;
+      gap: 0.4rem;
+      padding: 1.25rem;
+      background: var(--bg-card);
+      border: none;
+      border-radius: 14px;
+      color: var(--text);
+      cursor: pointer;
+      transition: all 0.2s;
+    }
+
+    .site-btn:active {
+      transform: scale(0.95);
+    }
+
+    .site-icon {
+      font-size: 1.75rem;
+    }
+
+    .site-name {
+      font-size: 0.8rem;
+      font-weight: 500;
+    }
+
+    /* Toast */
+    .toast {
+      position: fixed;
+      bottom: calc(var(--safe-bottom) + 1rem);
+      left: 50%;
+      transform: translateX(-50%) translateY(100px);
+      padding: 0.6rem 1.25rem;
+      background: var(--bg-card);
+      border-radius: 999px;
+      font-size: 0.8rem;
+      opacity: 0;
+      transition: all 0.3s;
+      z-index: 100;
+    }
+
+    .toast.show {
+      transform: translateX(-50%) translateY(0);
+      opacity: 1;
+    }
+  </style>
+</head>
+<body>
+  <div class="app">
+    <header class="header">
+      <div class="logo">TV Box</div>
+      <div class="status">
+        <span class="status-dot" id="statusDot"></span>
+        <span id="statusText">Connecting...</span>
+      </div>
+    </header>
+
+    <nav class="tabs">
+      <button class="tab active" data-panel="dpad">Remote</button>
+      <button class="tab" data-panel="trackpad">Mouse</button>
+      <button class="tab" data-panel="keyboard">Type</button>
+      <button class="tab" data-panel="sites">Apps</button>
+    </nav>
+
+    <div class="content">
+      <!-- D-Pad Panel -->
+      <div class="panel active" id="dpad">
+        <div class="top-controls">
+          <button class="ctrl-btn" data-cmd="back">
+            <span class="icon">&larr;</span>
+            BACK
+          </button>
+          <button class="ctrl-btn home" data-cmd="home">
+            <span class="icon">&#8962;</span>
+            HOME
+          </button>
+          <button class="ctrl-btn warning" data-cmd="close_popup">
+            <span class="icon">&times;</span>
+            POPUP
+          </button>
+          <button class="ctrl-btn danger" data-cmd="nuke_ads">
+            <span class="icon">&#9762;</span>
+            NUKE
+          </button>
+        </div>
+
+        <div class="dpad-container">
+          <div class="dpad">
+            <div class="dpad-btn"></div>
+            <button class="dpad-btn" data-nav="up">&#9650;</button>
+            <div class="dpad-btn"></div>
+            <button class="dpad-btn" data-nav="left">&#9664;</button>
+            <button class="dpad-btn select" data-cmd="select">OK</button>
+            <button class="dpad-btn" data-nav="right">&#9654;</button>
+            <div class="dpad-btn"></div>
+            <button class="dpad-btn" data-nav="down">&#9660;</button>
+            <div class="dpad-btn"></div>
+          </div>
+        </div>
+
+        <div class="media-controls">
+          <button class="media-btn" data-cmd="nuke_ads" style="background:#ef4444;font-size:0.7rem;">CLEAN</button>
+          <button class="media-btn" data-cmd="play_video">&#9658;</button>
+          <button class="media-btn play" data-cmd="play_pause">&#10074;&#10074;</button>
+          <button class="media-btn" data-key="f">&#11036;</button>
+          <button class="media-btn" data-cmd="volume_up">+</button>
+        </div>
+      </div>
+
+      <!-- Trackpad Panel -->
+      <div class="panel" id="trackpad">
+        <div class="trackpad-container">
+          <div class="trackpad" id="trackpadArea">
+            Swipe to move cursor
+          </div>
+          <div class="trackpad-buttons">
+            <button class="trackpad-btn primary" id="trackpadClick">Left Click</button>
+            <button class="trackpad-btn" data-cmd="focus_search">Focus Search</button>
+            <button class="trackpad-btn" data-cmd="scroll_up">Scroll Up</button>
+            <button class="trackpad-btn" data-cmd="scroll_down">Scroll Down</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Keyboard Panel -->
+      <div class="panel" id="keyboard">
+        <div class="keyboard-container">
+          <div class="search-row">
+            <input type="text" class="search-input" id="textInput" placeholder="Type text here...">
+            <button class="focus-btn" data-cmd="focus_search">FOCUS</button>
+          </div>
+
+          <div class="send-buttons">
+            <button class="send-btn" id="sendText">Send Text</button>
+            <button class="send-btn primary" id="sendTextEnter">Send + Enter</button>
+          </div>
+
+          <div class="quick-keys">
+            <button class="quick-key" data-key="Enter">Enter &#9166;</button>
+            <button class="quick-key" data-key="Escape">Esc</button>
+            <button class="quick-key" data-key="Tab">Tab</button>
+            <button class="quick-key" data-key="Backspace">Delete</button>
+            <button class="quick-key" data-key="Space">Space</button>
+            <button class="quick-key" data-key="f">Fullscreen</button>
+            <button class="quick-key" data-nav="up">&uarr;</button>
+            <button class="quick-key" data-nav="down">&darr;</button>
+            <button class="quick-key" data-nav="left">&larr;</button>
+            <button class="quick-key" data-nav="right">&rarr;</button>
+          </div>
+        </div>
+      </div>
+
+      <!-- Sites Panel -->
+      <div class="panel" id="sites">
+        <div class="sites-grid" id="sitesGrid">
+          <!-- Sites populated by JS -->
+        </div>
+      </div>
+    </div>
+
+    <div class="toast" id="toast"></div>
+  </div>
+
+  <script>
+    // Sites data
+    const sites = [
+      { id: "youtube", name: "YouTube", icon: "▶", color: "#FF0000" },
+      { id: "hydrahd", name: "HydraHD", icon: "🎬", color: "#5b2ee6" },
+      { id: "aether", name: "Aether", icon: "✦", color: "#1d3557" },
+      { id: "miruro", name: "Anime", icon: "🍥", color: "#cf630b" },
+      { id: "netflix", name: "Netflix", icon: "N", color: "#E50914" },
+      { id: "twitch", name: "Twitch", icon: "📺", color: "#9146FF" },
+      { id: "spotify", name: "Spotify", icon: "♫", color: "#1DB954" },
+      { id: "plex", name: "Plex", icon: "▷", color: "#E5A00D" }
+    ];
+
+    // WebSocket
+    let ws = null;
+    let isConnected = false;
+
+    function connect() {
+      const protocol = location.protocol === 'https:' ? 'wss:' : 'ws:';
+      ws = new WebSocket(`${protocol}//${location.host}`);
+
+      ws.onopen = () => {
+        isConnected = true;
+        updateStatus(true);
+        showToast('Connected');
+      };
+
+      ws.onclose = () => {
+        isConnected = false;
+        updateStatus(false);
+        setTimeout(connect, 2000);
+      };
+
+      ws.onerror = () => ws.close();
+
+      ws.onmessage = (event) => {
+        const data = JSON.parse(event.data);
+        if (data.type === 'error') {
+          showToast(data.message, true);
+        }
+      };
+    }
+
+    function send(data) {
+      if (ws && ws.readyState === WebSocket.OPEN) {
+        ws.send(JSON.stringify(data));
+        if (navigator.vibrate) navigator.vibrate(10);
+      } else {
+        showToast('Not connected', true);
+      }
+    }
+
+    function updateStatus(connected) {
+      document.getElementById('statusDot').classList.toggle('connected', connected);
+      document.getElementById('statusText').textContent = connected ? 'Connected' : 'Disconnected';
+    }
+
+    function showToast(message, isError = false) {
+      const toast = document.getElementById('toast');
+      toast.textContent = message;
+      toast.style.background = isError ? 'var(--danger)' : 'var(--bg-card)';
+      toast.classList.add('show');
+      setTimeout(() => toast.classList.remove('show'), 1500);
+    }
+
+    // Tab switching
+    document.querySelectorAll('.tab').forEach(tab => {
+      tab.addEventListener('click', () => {
+        document.querySelectorAll('.tab').forEach(t => t.classList.remove('active'));
+        document.querySelectorAll('.panel').forEach(p => p.classList.remove('active'));
+        tab.classList.add('active');
+        document.getElementById(tab.dataset.panel).classList.add('active');
+      });
+    });
+
+    // D-Pad navigation
+    document.querySelectorAll('[data-nav]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        send({ type: 'navigate', direction: btn.dataset.nav });
+      });
+    });
+
+    // Command buttons
+    document.querySelectorAll('[data-cmd]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        const cmd = btn.dataset.cmd;
+        if (cmd === 'scroll_up') {
+          send({ type: 'scroll', deltaY: -200 });
+        } else if (cmd === 'scroll_down') {
+          send({ type: 'scroll', deltaY: 200 });
+        } else {
+          send({ type: cmd });
+        }
+      });
+    });
+
+    // Key buttons
+    document.querySelectorAll('[data-key]').forEach(btn => {
+      btn.addEventListener('click', () => {
+        send({ type: 'keypress', key: btn.dataset.key });
+      });
+    });
+
+    // Text input - Send only
+    document.getElementById('sendText').addEventListener('click', () => {
+      const input = document.getElementById('textInput');
+      if (input.value) {
+        send({ type: 'type', text: input.value, enterAfter: false });
+        input.value = '';
+        showToast('Text sent');
+      }
+    });
+
+    // Text input - Send + Enter (for search)
+    document.getElementById('sendTextEnter').addEventListener('click', () => {
+      const input = document.getElementById('textInput');
+      if (input.value) {
+        send({ type: 'type', text: input.value, enterAfter: true });
+        input.value = '';
+        showToast('Searched');
+      }
+    });
+
+    // Enter key to send + enter
+    document.getElementById('textInput').addEventListener('keydown', (e) => {
+      if (e.key === 'Enter') {
+        document.getElementById('sendTextEnter').click();
+      }
+    });
+
+    // Trackpad
+    const trackpad = document.getElementById('trackpadArea');
+    let lastX = 0, lastY = 0;
+    let isTracking = false;
+    const SCREEN_WIDTH = 1920;
+    const SCREEN_HEIGHT = 1080;
+    let mouseX = SCREEN_WIDTH / 2;
+    let mouseY = SCREEN_HEIGHT / 2;
+
+    trackpad.addEventListener('touchstart', (e) => {
+      isTracking = true;
+      const touch = e.touches[0];
+      lastX = touch.clientX;
+      lastY = touch.clientY;
+    });
+
+    trackpad.addEventListener('touchmove', (e) => {
+      if (!isTracking) return;
+      e.preventDefault();
+
+      const touch = e.touches[0];
+      const deltaX = (touch.clientX - lastX) * 2.5;
+      const deltaY = (touch.clientY - lastY) * 2.5;
+
+      mouseX = Math.max(0, Math.min(SCREEN_WIDTH, mouseX + deltaX));
+      mouseY = Math.max(0, Math.min(SCREEN_HEIGHT, mouseY + deltaY));
+
+      send({ type: 'mouse_move', x: Math.round(mouseX), y: Math.round(mouseY) });
+
+      lastX = touch.clientX;
+      lastY = touch.clientY;
+    });
+
+    trackpad.addEventListener('touchend', () => {
+      isTracking = false;
+    });
+
+    document.getElementById('trackpadClick').addEventListener('click', () => {
+      send({ type: 'click_at', x: Math.round(mouseX), y: Math.round(mouseY) });
+      showToast('Clicked');
+    });
+
+    // Sites grid
+    const sitesGrid = document.getElementById('sitesGrid');
+    sites.forEach((site, index) => {
+      const btn = document.createElement('button');
+      btn.className = 'site-btn';
+      btn.style.borderLeft = `4px solid ${site.color}`;
+      btn.innerHTML = `
+        <span class="site-icon">${site.icon}</span>
+        <span class="site-name">${site.name}</span>
+      `;
+      btn.addEventListener('click', () => {
+        // Go home first, then navigate to site
+        send({ type: 'home' });
+        setTimeout(() => {
+          const row = Math.floor(index / 4);
+          const col = index % 4;
+          let delay = 0;
+
+          for (let i = 0; i < col; i++) {
+            setTimeout(() => send({ type: 'navigate', direction: 'right' }), delay);
+            delay += 150;
+          }
+          for (let i = 0; i < row; i++) {
+            setTimeout(() => send({ type: 'navigate', direction: 'down' }), delay);
+            delay += 150;
+          }
+          setTimeout(() => send({ type: 'select' }), delay + 200);
+        }, 500);
+
+        showToast(`Opening ${site.name}`);
+      });
+      sitesGrid.appendChild(btn);
+    });
+
+    // Start connection
+    connect();
+
+    // PWA
+    if ('serviceWorker' in navigator) {
+      navigator.serviceWorker.register('/sw.js').catch(() => {});
+    }
+  </script>
+</body>
+</html>

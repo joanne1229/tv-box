@@ -1,0 +1,76 @@
+/* TV Box Launcher - Optimized for 55" TV (10-foot UI) */
+:root {
+  /* Colors */
+  --bg-primary: #0a0a0f;
+  --bg-secondary: #141420;
+  --bg-card: #1a1a2e;
+  --text-primary: #ffffff;
+  --text-secondary: #a0a0b0;
+  --accent: #6366f1;
+  --accent-glow: rgba(99, 102, 241, 0.4);
+  --focus-ring: #ffffff;
+  --success: #22c55e;
+  --warning: #f59e0b;
+
+  /* TV-safe spacing (10-foot UI) */
+  --safe-area-x: 48px;
+  --safe-area-y: 27px;
+
+  /* Typography - large for TV viewing */
+  --font-size-xs: 1.25rem;    /* 20px */
+  --font-size-sm: 1.5rem;     /* 24px */
+  --font-size-md: 2rem;       /* 32px */
+  --font-size-lg: 2.5rem;     /* 40px */
+  --font-size-xl: 3.5rem;     /* 56px */
+  --font-size-xxl: 4.5rem;    /* 72px */
+
+  /* Transitions */
+  --transition-fast: 150ms ease-out;
+  --transition-normal: 250ms ease-out;
+}
+
+* {
+  margin: 0;
+  padding: 0;
+  box-sizing: border-box;
+}
+
+html, body {
+  width: 100%;
+  height: 100%;
+  overflow: hidden;
+  background: var(--bg-primary);
+  color: var(--text-primary);
+  font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', Roboto, sans-serif;
+  -webkit-font-smoothing: antialiased;
+  -moz-osx-font-smoothing: grayscale;
+}
+
+#app {
+  width: 100%;
+  height: 100%;
+}
+
+/* Scrollbar styling for TV */
+::-webkit-scrollbar {
+  width: 12px;
+}
+
+::-webkit-scrollbar-track {
+  background: var(--bg-secondary);
+}
+
+::-webkit-scrollbar-thumb {
+  background: var(--accent);
+  border-radius: 6px;
+}
+
+/* Focus visible for keyboard navigation */
+:focus {
+  outline: none;
+}
+
+:focus-visible {
+  outline: 4px solid var(--focus-ring);
+  outline-offset: 4px;
+}
